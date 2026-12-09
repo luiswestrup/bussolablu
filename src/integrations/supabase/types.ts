@@ -26,6 +26,7 @@ export type Database = {
           tabela_afetada: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: Database["public"]["Enums"]["acao_auditoria"]
           criado_em?: string
@@ -67,6 +68,7 @@ export type Database = {
           nome: string
           tipo: Database["public"]["Enums"]["tipo_categoria"]
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           empresa_id: string
@@ -109,6 +111,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           contato?: string | null
           criado_em?: string
@@ -148,6 +151,7 @@ export type Database = {
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agencia?: string | null
           banco: string
@@ -225,6 +229,7 @@ export type Database = {
           vencimento_estimado: boolean
           xml_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           banco_emissor?: string | null
           categoria_id?: string | null
@@ -366,6 +371,7 @@ export type Database = {
           valor_taxa_maquininha: number | null
           xml_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           banco_emissor?: string | null
           categoria_id?: string | null
@@ -473,6 +479,7 @@ export type Database = {
           pode_ver_consolidado: boolean
           status: string
         }
+        ComputedFields: never
         Insert: {
           aceito_em?: string | null
           convidado_por?: string | null
@@ -512,6 +519,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           cnpj?: string | null
           criado_em?: string
@@ -543,6 +551,7 @@ export type Database = {
           updated_at: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           conta_bancaria_id: string
           conta_pagar_id?: string | null
@@ -625,6 +634,7 @@ export type Database = {
           revisado_em: string | null
           saldo_extrato: number
         }
+        ComputedFields: never
         Insert: {
           conta_bancaria_id: string
           criado_em?: string
@@ -673,6 +683,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           contato?: string | null
           criado_em?: string
@@ -711,6 +722,7 @@ export type Database = {
           valor_anterior: string | null
           valor_novo: string | null
         }
+        ComputedFields: never
         Insert: {
           campo_alterado: string
           editado_em?: string
@@ -755,6 +767,7 @@ export type Database = {
           quantidade: number
           tipo: Database["public"]["Enums"]["tipo_movimento"]
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           custo_unitario?: number | null
@@ -802,6 +815,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           empresa_id: string
@@ -839,6 +853,7 @@ export type Database = {
           status: string
           valor_total: number
         }
+        ComputedFields: never
         Insert: {
           chave_acesso: string
           criado_em?: string
@@ -890,6 +905,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           criado_em?: string
@@ -933,6 +949,7 @@ export type Database = {
           sku: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           categoria_id?: string | null
@@ -987,6 +1004,7 @@ export type Database = {
           id: string
           produto_id: string
         }
+        ComputedFields: never
         Insert: {
           codigo_produto_fornecedor: string
           criado_em?: string
@@ -1038,6 +1056,7 @@ export type Database = {
           importado_em: string
           linha_numero: number
         }
+        ComputedFields: never
         Insert: {
           aba: string
           conta_receber_id?: string | null
@@ -1084,6 +1103,7 @@ export type Database = {
           id: string
           percentual: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -1128,6 +1148,7 @@ export type Database = {
           updated_at: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           conciliado_destino?: boolean
           conciliado_destino_em?: string | null
@@ -1202,6 +1223,7 @@ export type Database = {
           pode_ver_consolidado: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           empresa_id: string
@@ -1233,19 +1255,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      e_admin: { Args: never; Returns: boolean }
+      e_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       e_admin_empresa: { Args: { _empresa_id: string }; Returns: boolean }
       meus_papeis: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           empresa_id: string
           papel: Database["public"]["Enums"]["papel_usuario"]
         }[]
       }
       pertence_empresa: { Args: { _empresa_id: string }; Returns: boolean }
-      pode_consolidar: { Args: never; Returns: boolean }
+      pode_consolidar: { Args: Record<PropertyKey, never>; Returns: boolean }
       usuarios_da_empresa: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           criado_em: string
           email: string
