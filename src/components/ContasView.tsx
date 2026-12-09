@@ -114,6 +114,13 @@ type ChequeLinha = { data: string; numero: string };
 /** Parcela manual: valor e vencimento livres, categoria opcional por linha. */
 type ParcelaLinha = { valor: string; data: string; categoria_id: string };
 
+/** Minúsculas e sem acentos, para comparar textos digitados na busca. */
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
 export function ContasView({
   config,
   contas,
@@ -545,6 +552,12 @@ export function ContasView({
   const nomeCategoria = (id: string | null) => categorias.find((c) => c.id === id)?.nome ?? "—";
   const nomeParceiro = (id: unknown) => parceiros.find((p) => p.id === id)?.nome ?? "—";
 
+  // Nome de cada fornecedor/cliente já sem acentos, para a busca por texto.
+  const nomesParceiros = useMemo(
+    () => new Map(parceiros.map((p) => [p.id, semAcento(p.nome)])),
+    [parceiros],
+  );
+
   const listaFiltrada = useMemo(
     () =>
       contas
@@ -568,7 +581,14 @@ export function ContasView({
               ? !c.statusCheque
               : c.statusCheque === filtroCheque,
         )
-        .filter((c) => c.descricao.toLowerCase().includes(busca.trim().toLowerCase()))
+        .filter((c) => {
+          const termo = semAcento(busca.trim());
+          if (!termo) return true;
+          const parceiro = nomesParceiros.get(
+            (c as unknown as Record<string, unknown>)[config.campoParceiro] as string,
+          );
+          return semAcento(c.descricao).includes(termo) || (parceiro ?? "").includes(termo);
+        })
         .filter((c) =>
           filtroCategoria === CATEGORIA_TODAS
             ? true
@@ -595,6 +615,8 @@ export function ContasView({
       filtroStatus,
       filtroCheque,
       busca,
+      nomesParceiros,
+      config.campoParceiro,
       filtroCategoria,
       hj,
       dataDe,
@@ -736,7 +758,11 @@ export function ContasView({
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center gap-3">
             <Input
-              placeholder="Buscar por descrição"
+              placeholder={
+                config.tipo === "pagar"
+                  ? "Buscar por descrição ou fornecedor"
+                  : "Buscar por descrição ou cliente"
+              }
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               className="max-w-xs"

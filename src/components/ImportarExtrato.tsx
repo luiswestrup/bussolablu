@@ -40,6 +40,8 @@ import {
 import { lerOFX, type LancamentoOFX } from "@/lib/ofx";
 import { candidatosDaConta, casarLinhas, type Candidato, type Resultado } from "@/lib/conciliacao";
 import { LancarDoExtrato, type VinculoCriado } from "@/components/LancarDoExtrato";
+import { LancarReceitasEmLote } from "@/components/LancarReceitasEmLote";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function ImportarExtrato({
   contaId,
@@ -64,6 +66,18 @@ export function ImportarExtrato({
   const [manuais, setManuais] = useState<Record<string, VinculoCriado>>({});
   // Hashes do arquivo que já existem no banco (consultado direto, sem limite de linhas).
   const [jaNoBanco, setJaNoBanco] = useState<Set<string>>(new Set());
+
+  // Entradas marcadas para lançamento em lote (hash na prévia, id nas já importadas).
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const alternar = (chaves: string[], ligar: boolean) =>
+    setMarcadas((atual) => {
+      const novo = new Set(atual);
+      for (const k of chaves) {
+        if (ligar) novo.add(k);
+        else novo.delete(k);
+      }
+      return novo;
+    });
 
   const empresaDaConta = contas.find((c) => c.id === contaId)?.empresa_id ?? "";
 
@@ -192,6 +206,7 @@ export function ImportarExtrato({
     }
     setJaNoBanco(repetidas);
     setManuais({});
+    setMarcadas(new Set());
     setLidas(linhas);
     setNomeArquivo(file.name);
     if (repetidas.size === linhas.length) {
@@ -348,6 +363,27 @@ export function ImportarExtrato({
     }
   }
 
+  /** Liga várias linhas já importadas aos recebimentos criados em lote. */
+  async function vincularVariasSalvas(criados: { chave: string; id: string }[]) {
+    try {
+      await Promise.all(
+        criados.map((c) =>
+          tabela("extrato_bancario_linha")
+            .update({
+              status: "conciliado",
+              conta_pagar_id: null,
+              conta_receber_id: c.id,
+              transferencia_bancaria_id: null,
+            })
+            .eq("id", c.chave),
+        ),
+      );
+    } finally {
+      alternar(criados.map((c) => c.chave), false);
+      await invalidar();
+    }
+  }
+
   const pendentesSalvas = linhasSalvas.filter(
     (l) => l.conta_bancaria_id === contaId && l.status === "pendente",
   );
@@ -386,6 +422,44 @@ export function ImportarExtrato({
     });
   }, [linhasSalvas, contaId]);
 
+
+  // Entradas (créditos) que ainda precisam de um lançamento, em cada quadro.
+  const receitasPrevia = divergentes.filter((r) => r.linha.valor > 0).map((r) => r.linha);
+  const receitasPendentes = pendentesSalvas.filter((l) => Number(l.valor) > 0);
+  const receitasRepetidas = ligacoesRepetidas.filter((l) => Number(l.valor) > 0);
+
+  const barraLote = (
+    chaves: string[],
+    linhas: { chave: string; data: string; valor: number; descricao: string | null }[],
+    onCriados: (criados: { chave: string; id: string }[]) => Promise<void> | void,
+  ) =>
+    !!chaves.length &&
+    !!empresaDaConta && (
+      <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/50 p-2 text-sm">
+        <label className="flex items-center gap-2">
+          <Checkbox
+            checked={chaves.every((k) => marcadas.has(k))}
+            onCheckedChange={(v) => alternar(chaves, v === true)}
+          />
+          Selecionar todas as receitas ({chaves.length})
+        </label>
+        <LancarReceitasEmLote
+          linhas={linhas.filter((l) => marcadas.has(l.chave))}
+          contaBancariaId={contaId}
+          empresaId={empresaDaConta}
+          onCriados={onCriados}
+        />
+      </div>
+    );
+
+  const caixa = (chave: string, valor: number) =>
+    valor > 0 ? (
+      <Checkbox
+        aria-label="Selecionar para lançar em lote"
+        checked={marcadas.has(chave)}
+        onCheckedChange={(v) => alternar([chave], v === true)}
+      />
+    ) : null;
 
   const rotuloCandidato = (c: Candidato) =>
     `${dataBR(c.data)} · ${brl(c.valor)} · ${c.descricao}`;
@@ -466,9 +540,28 @@ export function ImportarExtrato({
               <Resumo titulo="Divergências a revisar" valor={divergentes.length} tom="alerta" />
               <Resumo titulo="No sistema, fora do extrato" valor={semExtrato.length} tom="alerta" />
             </div>
+            {barraLote(
+              receitasPrevia.map((l) => l.hash),
+              receitasPrevia.map((l) => ({
+                chave: l.hash,
+                data: l.data,
+                valor: l.valor,
+                descricao: l.descricao,
+              })),
+              (criados) => {
+                setManuais((m) => ({
+                  ...m,
+                  ...Object.fromEntries(
+                    criados.map((c) => [c.chave, { tabela: "conta_receber" as const, id: c.id }]),
+                  ),
+                }));
+                alternar(criados.map((c) => c.chave), false);
+              },
+            )}
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-8" />
                   <TableHead>Data</TableHead>
                   <TableHead>Histórico do banco</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
@@ -481,6 +574,9 @@ export function ImportarExtrato({
                   const manual = manuais[r.linha.hash];
                   return (
                   <TableRow key={r.linha.hash}>
+                    <TableCell>
+                      {!manual && r.candidatos.length !== 1 && caixa(r.linha.hash, r.linha.valor)}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{dataBR(r.linha.data)}</TableCell>
                     <TableCell>{r.linha.descricao}</TableCell>
                     <TableCell
@@ -549,9 +645,20 @@ export function ImportarExtrato({
             <p className="text-sm font-medium">
               Divergências do extrato aguardando revisão ({pendentesSalvas.length})
             </p>
+            {barraLote(
+              receitasPendentes.map((l) => l.id),
+              receitasPendentes.map((l) => ({
+                chave: l.id,
+                data: l.data,
+                valor: Number(l.valor),
+                descricao: l.descricao,
+              })),
+              vincularVariasSalvas,
+            )}
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-8" />
                   <TableHead>Data</TableHead>
                   <TableHead>Histórico</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
@@ -567,6 +674,7 @@ export function ImportarExtrato({
                   );
                   return (
                     <TableRow key={l.id}>
+                      <TableCell>{caixa(l.id, Number(l.valor))}</TableCell>
                       <TableCell className="whitespace-nowrap">{dataBR(l.data)}</TableCell>
                       <TableCell>{l.descricao}</TableCell>
                       <TableCell
@@ -624,9 +732,20 @@ export function ImportarExtrato({
               Cada movimento do banco precisa do seu próprio lançamento. Use “Lançar no
               sistema” para criar o que falta.
             </p>
+            {barraLote(
+              receitasRepetidas.map((l) => l.id),
+              receitasRepetidas.map((l) => ({
+                chave: l.id,
+                data: l.data,
+                valor: Number(l.valor),
+                descricao: l.descricao,
+              })),
+              vincularVariasSalvas,
+            )}
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-8" />
                   <TableHead>Data</TableHead>
                   <TableHead>Histórico</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
@@ -636,6 +755,7 @@ export function ImportarExtrato({
               <TableBody>
                 {ligacoesRepetidas.map((l) => (
                   <TableRow key={l.id}>
+                    <TableCell>{caixa(l.id, Number(l.valor))}</TableCell>
                     <TableCell className="whitespace-nowrap">{dataBR(l.data)}</TableCell>
                     <TableCell>{l.descricao}</TableCell>
                     <TableCell
