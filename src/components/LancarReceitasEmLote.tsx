@@ -133,7 +133,7 @@ export function LancarReceitasEmLote({
             recebimento com a data e o valor do banco, já conciliado.
           </p>
 
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <div>
               <Label>Categoria *</Label>
               <SeletorCategoria
