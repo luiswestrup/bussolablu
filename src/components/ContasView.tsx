@@ -773,8 +773,8 @@ export function ContasView({
             : historico
               ? "Histórico completo: todos os lançamentos das empresas selecionadas."
               : config.tipo === "pagar"
-                ? "Todas as pendências, inclusive antigas e futuras, e contas pagas no mês atual. Para outros meses, informe um período."
-                : "Todas as pendências, inclusive antigas e futuras, e contas recebidas no mês atual. Para outros meses, informe um período."}
+                ? "Pendências, inclusive vencidas antigas, com vencimento até o fim do próximo mês, e contas pagas no mês atual dentro desse limite. Para outros períodos, informe as datas."
+                : "Pendências, inclusive vencidas antigas, com vencimento até o fim do próximo mês, e contas recebidas no mês atual dentro desse limite. Para outros períodos, informe as datas."}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

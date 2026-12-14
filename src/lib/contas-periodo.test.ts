@@ -6,15 +6,16 @@ const pagar: FiltrosContas = {
 };
 
 describe("consulta operacional de contas", () => {
-  it("inclui pendências sem limitar vencimento e pagamentos apenas do mês atual", () => {
+  it("mantém vencidas antigas e limita vencimentos ao fim do próximo mês, com pagamentos do mês atual", () => {
     expect(restricoesContas(pagar)).toEqual({
-      datas: [],
+      datas: [{ campo: "data_vencimento", operador: "lte", valor: "2027-01-31" }],
       ou: "status.in.(pendente,vencido),status_cheque.in.(emitido,devolvido),and(status.eq.pago,data_pagamento.gte.2026-12-01,data_pagamento.lte.2026-12-31)",
     });
   });
 
   it("consulta recebimentos pela data de recebimento, não pelo vencimento", () => {
     const consulta = restricoesContas({ ...pagar, campoData: "data_recebimento", statusFinal: "recebido" });
+    expect(consulta.datas).toEqual([{ campo: "data_vencimento", operador: "lte", valor: "2027-01-31" }]);
     expect(consulta.ou).toBe("status.in.(pendente,vencido),status_cheque.in.(emitido,devolvido),and(status.eq.recebido,data_recebimento.gte.2026-12-01,data_recebimento.lte.2026-12-31)");
   });
 
@@ -44,6 +45,24 @@ describe("consulta operacional de contas", () => {
 
   it("calcula corretamente o fim de fevereiro em ano bissexto", () => {
     expect(restricoesContas({ ...pagar, hoje: "2028-02-10" }).ou).toContain("data_pagamento.lte.2028-02-29");
+  });
+
+  it.each([
+    ["2026-01-15", "2026-02-28"],
+    ["2028-01-15", "2028-02-29"],
+    ["2026-10-05", "2026-11-30"],
+    ["2026-12-14", "2027-01-31"],
+  ])("limita a abertura em %s a %s", (hoje, limite) => {
+    expect(restricoesContas({ ...pagar, hoje }).datas).toEqual([
+      { campo: "data_vencimento", operador: "lte", valor: limite },
+    ]);
+  });
+
+  it("permite consultar vencimentos posteriores ao limite ao informar um período", () => {
+    expect(restricoesContas({ ...pagar, dataAte: "2027-06-30" })).toEqual({
+      ou: null,
+      datas: [{ campo: "data_vencimento", operador: "lte", valor: "2027-06-30" }],
+    });
   });
 
   it("ignora parâmetros de consulta inválidos", () => {

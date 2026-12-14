@@ -11,3 +11,4 @@
 
 - Only the Payables and Receivables pages pass period restrictions to usePagar/useReceber; keep other callers unrestricted so dashboards, reconciliation and exports retain their existing scope.
 - Apply operational scope and explicit date ranges in the database before pagination; keep period selections in route search and retain deterministic ordering to avoid missing rows above the API limit.
+- Default operational queries cap due dates at the last day of the following calendar month without a lower bound; explicit periods and full history bypass this cap so older debts and on-demand future queries stay available.

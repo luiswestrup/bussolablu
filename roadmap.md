@@ -1,4 +1,3 @@
 # Trabalho atual
-- [x] Limitar a consulta inicial de Pagar e Receber a pendências e quitadas do mês.
-- [x] Permitir consultar outros períodos e histórico completo sem perder filtros e totais.
-- [x] Testar as regras e conferir as duas telas no navegador, inclusive Todas as empresas.
+- [x] Limitar vencimentos na abertura de Pagar e Receber ao último dia do próximo mês, mantendo vencidas antigas e consultas explícitas.
+- [x] Validar os 13 testes e conferir o limite nas duas telas, incluindo consulta por período e histórico.

@@ -37,6 +37,11 @@ export function restricoesContas(f: FiltrosContas) {
   const [ano = "", numeroMes = ""] = mes.split("-");
   const ultimoDia = new Date(Number(ano), Number(numeroMes), 0).getDate();
   const operacional = !temPeriodo(f) && f.visao !== "historico";
+  if (operacional) {
+    const fimProximoMes = new Date(Number(ano), Number(numeroMes) + 1, 0);
+    const limite = `${fimProximoMes.getFullYear()}-${String(fimProximoMes.getMonth() + 1).padStart(2, "0")}-${String(fimProximoMes.getDate()).padStart(2, "0")}`;
+    datas.push({ campo: "data_vencimento", operador: "lte", valor: limite });
+  }
   return {
     datas,
     // Cheques emitidos/devolvidos continuam pendentes mesmo com o título baixado.
