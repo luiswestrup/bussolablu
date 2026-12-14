@@ -199,9 +199,11 @@ export type Database = {
           categoria_id: string | null
           categoria_sugerida: boolean
           cheque_conta_bancaria_id: string | null
+          competencia_recorrencia: string | null
           conciliado: boolean
           conciliado_em: string | null
           conta_bancaria_id: string | null
+          conta_recorrente_id: string | null
           criado_em: string
           data_pagamento: string | null
           data_vencimento: string
@@ -235,9 +237,11 @@ export type Database = {
           categoria_id?: string | null
           categoria_sugerida?: boolean
           cheque_conta_bancaria_id?: string | null
+          competencia_recorrencia?: string | null
           conciliado?: boolean
           conciliado_em?: string | null
           conta_bancaria_id?: string | null
+          conta_recorrente_id?: string | null
           criado_em?: string
           data_pagamento?: string | null
           data_vencimento: string
@@ -270,9 +274,11 @@ export type Database = {
           categoria_id?: string | null
           categoria_sugerida?: boolean
           cheque_conta_bancaria_id?: string | null
+          competencia_recorrencia?: string | null
           conciliado?: boolean
           conciliado_em?: string | null
           conta_bancaria_id?: string | null
+          conta_recorrente_id?: string | null
           criado_em?: string
           data_pagamento?: string | null
           data_vencimento?: string
@@ -320,6 +326,13 @@ export type Database = {
             columns: ["conta_bancaria_id"]
             isOneToOne: false
             referencedRelation: "conta_bancaria"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conta_pagar_conta_recorrente_id_fkey"
+            columns: ["conta_recorrente_id"]
+            isOneToOne: false
+            referencedRelation: "conta_recorrente"
             referencedColumns: ["id"]
           },
           {
@@ -463,6 +476,83 @@ export type Database = {
             columns: ["empresa_id"]
             isOneToOne: false
             referencedRelation: "empresa"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conta_recorrente: {
+        Row: {
+          ativo: boolean
+          categoria_id: string | null
+          criado_em: string
+          data_fim: string | null
+          data_inicio: string
+          descricao: string
+          empresa_id: string
+          forma_pagamento: string | null
+          fornecedor_id: string | null
+          frequencia: string
+          gerado_ate: string | null
+          id: string
+          observacao: string | null
+          updated_at: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          categoria_id?: string | null
+          criado_em?: string
+          data_fim?: string | null
+          data_inicio: string
+          descricao: string
+          empresa_id: string
+          forma_pagamento?: string | null
+          fornecedor_id?: string | null
+          frequencia?: string
+          gerado_ate?: string | null
+          id?: string
+          observacao?: string | null
+          updated_at?: string
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          categoria_id?: string | null
+          criado_em?: string
+          data_fim?: string | null
+          data_inicio?: string
+          descricao?: string
+          empresa_id?: string
+          forma_pagamento?: string | null
+          fornecedor_id?: string | null
+          frequencia?: string
+          gerado_ate?: string | null
+          id?: string
+          observacao?: string | null
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conta_recorrente_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "categoria"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conta_recorrente_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresa"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conta_recorrente_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedor"
             referencedColumns: ["id"]
           },
         ]

@@ -59,6 +59,7 @@ export const ACESSO: Record<string, Papel[]> = {
   "/estoque": ["admin", "financeiro", "estoque"],
   "/pagamentos": ["admin", "financeiro"],
   "/recebimentos": ["admin", "financeiro"],
+  "/recorrentes": ["admin", "financeiro"],
   "/calendario": ["admin", "financeiro"],
   "/conciliacao": ["admin", "financeiro"],
   "/fluxo-caixa": ["admin", "financeiro"],

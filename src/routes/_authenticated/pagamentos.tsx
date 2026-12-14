@@ -4,6 +4,7 @@ import { useEmpresa } from "@/lib/empresa";
 import { useFornecedores, usePagar } from "@/lib/dados";
 import { hoje } from "@/lib/format";
 import { validarPeriodoContas } from "@/lib/contas-periodo";
+import { useGerarRecorrentes } from "@/lib/recorrencia-gerar";
 
 export const Route = createFileRoute("/_authenticated/pagamentos")({
   validateSearch: validarPeriodoContas,
@@ -24,6 +25,7 @@ function PagamentosPage() {
   const { escopo } = useEmpresa();
   const periodo = Route.useSearch();
   const navigate = Route.useNavigate();
+  useGerarRecorrentes(escopo, hoje());
   const { data: contas = [], isLoading } = usePagar(escopo, {
     ...periodo, campoData: "data_pagamento", statusFinal: "pago", hoje: hoje(),
   });

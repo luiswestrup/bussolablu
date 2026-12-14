@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { restricoesContas, type FiltrosContas } from "@/lib/contas-periodo";
+import { COLUNAS_RECORRENTE, type ContaRecorrente } from "@/lib/recorrencia-gerar";
 
 export type StatusCheque = "emitido" | "compensado" | "devolvido" | "cancelado";
 
@@ -263,6 +264,9 @@ export const useContasBancarias = (escopo?: Escopo) =>
     "id, banco, agencia, conta, tipo, saldo_inicial, conta_espelho_id",
     "banco",
   );
+
+export const useContasRecorrentes = (escopo?: Escopo) =>
+  useTabela<ContaRecorrente>("conta_recorrente", escopo, COLUNAS_RECORRENTE, "descricao");
 
 export const useFornecedores = (escopo?: Escopo) =>
   useTabela<Parceiro>("fornecedor", escopo, "id, nome, contato, documento", "nome");

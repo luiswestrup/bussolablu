@@ -1,3 +1,3 @@
 # Trabalho atual
-- [x] Limitar vencimentos na abertura de Pagar e Receber ao último dia do próximo mês, mantendo vencidas antigas e consultas explícitas.
-- [x] Validar os 13 testes e conferir o limite nas duas telas, incluindo consulta por período e histórico.
+- [x] Cadastro de contas recorrentes (tela, menu, frequências) e geração automática em Contas a Pagar até o fim do próximo mês.
+- [x] Conferir a tela e a geração no navegador.

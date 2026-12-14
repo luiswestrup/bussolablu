@@ -12,3 +12,4 @@
 - Only the Payables and Receivables pages pass period restrictions to usePagar/useReceber; keep other callers unrestricted so dashboards, reconciliation and exports retain their existing scope.
 - Apply operational scope and explicit date ranges in the database before pagination; keep period selections in route search and retain deterministic ordering to avoid missing rows above the API limit.
 - Default operational queries cap due dates at the last day of the following calendar month without a lower bound; explicit periods and full history bypass this cap so older debts and on-demand future queries stay available.
+- Recurring payables: date rules live in src/lib/recorrencia.ts (pure, tested); generation in src/lib/recorrencia-gerar.ts runs in the browser as the signed-in user when Payables or the recurring page opens, and stays idempotent through gerado_ate plus the unique index (conta_recorrente_id, competencia_recorrencia) — no cron, so RLS applies.

@@ -23,6 +23,7 @@ import { Route as AuthenticatedImportarNotasRouteImport } from './routes/_authen
 import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
 import { Route as AuthenticatedRazaoBancarioRouteImport } from './routes/_authenticated/razao-bancario'
 import { Route as AuthenticatedRecebimentosRouteImport } from './routes/_authenticated/recebimentos'
+import { Route as AuthenticatedRecorrentesRouteImport } from './routes/_authenticated/recorrentes'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedTransferenciasRouteImport } from './routes/_authenticated/transferencias'
 
@@ -101,6 +102,12 @@ const AuthenticatedRecebimentosRoute =
     path: '/recebimentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedRecorrentesRoute =
+  AuthenticatedRecorrentesRouteImport.update({
+    id: '/recorrentes',
+    path: '/recorrentes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -127,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/razao-bancario': typeof AuthenticatedRazaoBancarioRoute
   '/recebimentos': typeof AuthenticatedRecebimentosRoute
+  '/recorrentes': typeof AuthenticatedRecorrentesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/transferencias': typeof AuthenticatedTransferenciasRoute
 }
@@ -144,6 +152,7 @@ export interface FileRoutesByTo {
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/razao-bancario': typeof AuthenticatedRazaoBancarioRoute
   '/recebimentos': typeof AuthenticatedRecebimentosRoute
+  '/recorrentes': typeof AuthenticatedRecorrentesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/transferencias': typeof AuthenticatedTransferenciasRoute
 }
@@ -163,6 +172,7 @@ export interface FileRoutesById {
   '/_authenticated/pagamentos': typeof AuthenticatedPagamentosRoute
   '/_authenticated/razao-bancario': typeof AuthenticatedRazaoBancarioRoute
   '/_authenticated/recebimentos': typeof AuthenticatedRecebimentosRoute
+  '/_authenticated/recorrentes': typeof AuthenticatedRecorrentesRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/transferencias': typeof AuthenticatedTransferenciasRoute
 }
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/pagamentos'
     | '/razao-bancario'
     | '/recebimentos'
+    | '/recorrentes'
     | '/relatorios'
     | '/transferencias'
   fileRoutesByTo: FileRoutesByTo
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/pagamentos'
     | '/razao-bancario'
     | '/recebimentos'
+    | '/recorrentes'
     | '/relatorios'
     | '/transferencias'
   id:
@@ -217,6 +229,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pagamentos'
     | '/_authenticated/razao-bancario'
     | '/_authenticated/recebimentos'
+    | '/_authenticated/recorrentes'
     | '/_authenticated/relatorios'
     | '/_authenticated/transferencias'
   fileRoutesById: FileRoutesById
@@ -327,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRecebimentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/recorrentes': {
+      id: '/_authenticated/recorrentes'
+      path: '/recorrentes'
+      fullPath: '/recorrentes'
+      preLoaderRoute: typeof AuthenticatedRecorrentesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/relatorios': {
       id: '/_authenticated/relatorios'
       path: '/relatorios'
@@ -356,6 +376,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPagamentosRoute: typeof AuthenticatedPagamentosRoute
   AuthenticatedRazaoBancarioRoute: typeof AuthenticatedRazaoBancarioRoute
   AuthenticatedRecebimentosRoute: typeof AuthenticatedRecebimentosRoute
+  AuthenticatedRecorrentesRoute: typeof AuthenticatedRecorrentesRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedTransferenciasRoute: typeof AuthenticatedTransferenciasRoute
 }
@@ -372,6 +393,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPagamentosRoute: AuthenticatedPagamentosRoute,
   AuthenticatedRazaoBancarioRoute: AuthenticatedRazaoBancarioRoute,
   AuthenticatedRecebimentosRoute: AuthenticatedRecebimentosRoute,
+  AuthenticatedRecorrentesRoute: AuthenticatedRecorrentesRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedTransferenciasRoute: AuthenticatedTransferenciasRoute,
 }
