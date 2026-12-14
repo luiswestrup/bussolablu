@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Only the Payables and Receivables pages pass period restrictions to usePagar/useReceber; keep other callers unrestricted so dashboards, reconciliation and exports retain their existing scope.
+- Apply operational scope and explicit date ranges in the database before pagination; keep period selections in route search and retain deterministic ordering to avoid missing rows above the API limit.

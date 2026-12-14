@@ -58,6 +58,7 @@ import {
 
 import { brl, dataBR, exportarCSV, hoje } from "@/lib/format";
 import { linhasPagamentosCSV, linhasRecebimentosCSV } from "@/lib/exportacao";
+import { temPeriodo, type PeriodoContas } from "@/lib/contas-periodo";
 import {
   situacao,
   tabela,
@@ -127,12 +128,16 @@ export function ContasView({
   parceiros,
   carregando,
   acoes,
+  periodo,
+  onPeriodoChange,
 }: {
   config: Config;
   contas: (Conta & Record<string, unknown>)[];
   parceiros: Parceiro[];
   carregando: boolean;
   acoes?: ReactNode;
+  periodo: PeriodoContas;
+  onPeriodoChange: (periodo: PeriodoContas) => void;
 }) {
   const { empresa, empresas, escopo, consolidado, nomeEmpresa } = useEmpresa();
   const { data: categorias = [] } = useCategorias(escopo);
@@ -147,10 +152,16 @@ export function ContasView({
 
   const [filtroStatus, setFiltroStatus] = useState("todos");
   const [filtroCheque, setFiltroCheque] = useState("todos");
-  const [dataDe, setDataDe] = useState("");
-  const [dataAte, setDataAte] = useState("");
-  const [pagamentoDe, setPagamentoDe] = useState("");
-  const [pagamentoAte, setPagamentoAte] = useState("");
+  const dataDe = periodo.dataDe ?? "";
+  const dataAte = periodo.dataAte ?? "";
+  const pagamentoDe = periodo.pagamentoDe ?? "";
+  const pagamentoAte = periodo.pagamentoAte ?? "";
+  const setDataDe = (value: string) => onPeriodoChange({ ...periodo, dataDe: value });
+  const setDataAte = (value: string) => onPeriodoChange({ ...periodo, dataAte: value });
+  const setPagamentoDe = (value: string) => onPeriodoChange({ ...periodo, pagamentoDe: value });
+  const setPagamentoAte = (value: string) => onPeriodoChange({ ...periodo, pagamentoAte: value });
+  const consultaPeriodo = temPeriodo(periodo);
+  const historico = periodo.visao === "historico";
   const [busca, setBusca] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState(CATEGORIA_TODAS);
   const [aberto, setAberto] = useState(false);
@@ -743,6 +754,29 @@ export function ContasView({
 
   return (
     <AppShell titulo={config.titulo}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button
+          variant={!historico && !consultaPeriodo ? "default" : "outline"}
+          onClick={() => onPeriodoChange({})}
+        >
+          Foco operacional
+        </Button>
+        <Button
+          variant={historico && !consultaPeriodo ? "default" : "outline"}
+          onClick={() => onPeriodoChange({ visao: "historico" })}
+        >
+          Ver todo o histórico
+        </Button>
+        <p className="w-full text-sm text-muted-foreground" role="status">
+          {consultaPeriodo
+            ? "Consultando o período informado, incluindo lançamentos de meses anteriores."
+            : historico
+              ? "Histórico completo: todos os lançamentos das empresas selecionadas."
+              : config.tipo === "pagar"
+                ? "Todas as pendências, inclusive antigas e futuras, e contas pagas no mês atual. Para outros meses, informe um período."
+                : "Todas as pendências, inclusive antigas e futuras, e contas recebidas no mês atual. Para outros meses, informe um período."}
+        </p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi titulo="Total filtrado" valor={brl(totais.total)} />
         <Kpi
@@ -809,6 +843,7 @@ export function ContasView({
               <label className="text-xs text-muted-foreground">Venc. de</label>
               <Input
                 type="date"
+                aria-label="Vencimento de"
                 value={dataDe}
                 onChange={(e) => setDataDe(e.target.value)}
                 className="w-[150px]"
@@ -816,6 +851,7 @@ export function ContasView({
               <label className="text-xs text-muted-foreground">até</label>
               <Input
                 type="date"
+                aria-label="Vencimento até"
                 value={dataAte}
                 onChange={(e) => setDataAte(e.target.value)}
                 className="w-[150px]"
@@ -828,6 +864,7 @@ export function ContasView({
               </label>
               <Input
                 type="date"
+                aria-label={config.tipo === "pagar" ? "Pagamento de" : "Recebimento de"}
                 value={pagamentoDe}
                 onChange={(e) => setPagamentoDe(e.target.value)}
                 className="w-[150px]"
@@ -835,6 +872,7 @@ export function ContasView({
               <label className="text-xs text-muted-foreground">até</label>
               <Input
                 type="date"
+                aria-label={config.tipo === "pagar" ? "Pagamento até" : "Recebimento até"}
                 value={pagamentoAte}
                 onChange={(e) => setPagamentoAte(e.target.value)}
                 className="w-[150px]"
@@ -848,10 +886,7 @@ export function ContasView({
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setDataDe("");
-                    setDataAte("");
-                    setPagamentoDe("");
-                    setPagamentoAte("");
+                    onPeriodoChange({});
                     setFiltroCategoria(CATEGORIA_TODAS);
                   }}
                 >

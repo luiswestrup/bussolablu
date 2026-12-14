@@ -2,14 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ContasView } from "@/components/ContasView";
 import { useEmpresa } from "@/lib/empresa";
 import { useFornecedores, usePagar } from "@/lib/dados";
+import { hoje } from "@/lib/format";
+import { validarPeriodoContas } from "@/lib/contas-periodo";
 
 export const Route = createFileRoute("/_authenticated/pagamentos")({
+  validateSearch: validarPeriodoContas,
   head: () => ({
     meta: [
       { title: "Contas a pagar — Fluxo Gestão" },
       { name: "description", content: "Lance, filtre e baixe contas a pagar por categoria e fornecedor." },
       { property: "og:title", content: "Contas a pagar — Fluxo Gestão" },
       { property: "og:description", content: "Gestão de pagamentos com filtros, baixa e exportação em CSV." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PagamentosPage,
@@ -17,7 +22,11 @@ export const Route = createFileRoute("/_authenticated/pagamentos")({
 
 function PagamentosPage() {
   const { escopo } = useEmpresa();
-  const { data: contas = [], isLoading } = usePagar(escopo);
+  const periodo = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { data: contas = [], isLoading } = usePagar(escopo, {
+    ...periodo, campoData: "data_pagamento", statusFinal: "pago", hoje: hoje(),
+  });
   const { data: fornecedores = [] } = useFornecedores(escopo);
 
   return (
@@ -36,6 +45,8 @@ function PagamentosPage() {
       contas={contas}
       parceiros={fornecedores}
       carregando={isLoading}
+      periodo={periodo}
+      onPeriodoChange={(search) => { void navigate({ search }); }}
     />
   );
 }

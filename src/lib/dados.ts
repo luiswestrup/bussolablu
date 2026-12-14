@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { restricoesContas, type FiltrosContas } from "@/lib/contas-periodo";
 
 export type StatusCheque = "emitido" | "compensado" | "devolvido" | "cancelado";
 
@@ -162,42 +163,36 @@ export type Escopo = string | string[] | undefined;
 const ids = (escopo: Escopo): string[] =>
   escopo === undefined ? [] : Array.isArray(escopo) ? escopo : [escopo];
 
-function useTabela<T>(tabela: string, escopo: Escopo, colunas: string, ordem: string) {
+function useTabela<T>(tabela: string, escopo: Escopo, colunas: string, ordem: string, filtros?: FiltrosContas) {
   type Loose = {
-    select: (c: string) => {
-      in: (
-        k: string,
-        v: string[],
-      ) => {
-        order: (
-          c: string,
-          o: { ascending: boolean },
-        ) => {
-          order: (
-            c: string,
-            o: { ascending: boolean },
-          ) => {
-            range: (
-              de: number,
-              ate: number,
-            ) => Promise<{ data: unknown; error: { message: string } | null }>;
-          };
-        };
-      };
-    };
+    select: (c: string) => Loose;
+    in: (k: string, v: string[]) => Loose;
+    gte: (k: string, v: string) => Loose;
+    lte: (k: string, v: string) => Loose;
+    or: (v: string) => Loose;
+    order: (c: string, o: { ascending: boolean }) => Loose;
+    range: (de: number, ate: number) => Promise<{ data: unknown; error: { message: string } | null }>;
   };
   const alvo = ids(escopo);
   const query = useQuery({
-    queryKey: [tabela, alvo.join(",")],
+    queryKey: filtros ? [tabela, alvo.join(","), filtros] : [tabela, alvo.join(",")],
     enabled: alvo.length > 0,
     queryFn: async () => {
       // O servidor devolve no máximo 1000 linhas por consulta: busca em blocos.
       const LOTE = 1000;
       const todos: unknown[] = [];
       for (let de = 0; ; de += LOTE) {
-        const { data, error } = await (supabase.from(tabela as never) as unknown as Loose)
+        let consulta = (supabase.from(tabela as never) as unknown as Loose)
           .select(colunas.includes("empresa_id") ? colunas : `empresa_id, ${colunas}`)
-          .in("empresa_id", alvo)
+          .in("empresa_id", alvo);
+        if (filtros) {
+          const restricoes = restricoesContas(filtros);
+          if (restricoes.ou) consulta = consulta.or(restricoes.ou);
+          for (const { campo, operador, valor } of restricoes.datas) {
+            consulta = consulta[operador](campo, valor);
+          }
+        }
+        const { data, error } = await consulta
           .order(ordem, { ascending: false })
           .order("id", { ascending: true })
           .range(de, de + LOTE - 1);
@@ -221,12 +216,13 @@ function useTabela<T>(tabela: string, escopo: Escopo, colunas: string, ordem: st
   return query;
 }
 
-export const usePagar = (escopo?: Escopo) =>
+export const usePagar = (escopo?: Escopo, filtros?: FiltrosContas) =>
   useTabela<ContaPagar>(
     "conta_pagar",
     escopo,
     "id, descricao, valor, categoria_id, categoria_sugerida, fornecedor_id, forma_pagamento, data_vencimento, data_pagamento, status, conta_bancaria_id, conciliado, conciliado_em, numero_documento, parcela, valor_pago, valor_desconto, valor_multa_juros, numero_cheque, banco_emissor, cheque_conta_bancaria_id, status_cheque, grupo_parcelamento_id, criado_em",
     "data_vencimento",
+    filtros,
   );
 
 export const useNotasImportadas = (escopo?: Escopo) =>
@@ -237,12 +233,13 @@ export const useNotasImportadas = (escopo?: Escopo) =>
     "data_emissao",
   );
 
-export const useReceber = (escopo?: Escopo) =>
+export const useReceber = (escopo?: Escopo, filtros?: FiltrosContas) =>
   useTabela<ContaReceber>(
     "conta_receber",
     escopo,
     "id, descricao, valor, categoria_id, cliente_id, forma_recebimento, data_vencimento, data_recebimento, status, conta_bancaria_id, conciliado, conciliado_em, numero_documento, parcela, valor_recebido, valor_desconto, valor_multa_juros, numero_cheque, banco_emissor, status_cheque, grupo_parcelamento_id, percentual_taxa_maquininha, valor_taxa_maquininha",
     "data_vencimento",
+    filtros,
   );
 
 export const useProdutos = (escopo?: Escopo) =>
