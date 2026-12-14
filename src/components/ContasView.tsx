@@ -24,6 +24,7 @@ import { EditarTituloBaixado } from "@/components/EditarTituloBaixado";
 import { ParcelarTitulo } from "@/components/ParcelarTitulo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CampoDataFiltro } from "@/components/CampoDataFiltro";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -841,20 +842,16 @@ export function ContasView({
 
             <div className="flex items-center gap-2">
               <label className="text-xs text-muted-foreground">Venc. de</label>
-              <Input
-                type="date"
-                aria-label="Vencimento de"
+              <CampoDataFiltro
+                rotulo="Vencimento de"
                 value={dataDe}
-                onChange={(e) => setDataDe(e.target.value)}
-                className="w-[150px]"
+                onChange={setDataDe}
               />
               <label className="text-xs text-muted-foreground">até</label>
-              <Input
-                type="date"
-                aria-label="Vencimento até"
+              <CampoDataFiltro
+                rotulo="Vencimento até"
                 value={dataAte}
-                onChange={(e) => setDataAte(e.target.value)}
-                className="w-[150px]"
+                onChange={setDataAte}
               />
             </div>
 
@@ -862,20 +859,16 @@ export function ContasView({
               <label className="text-xs text-muted-foreground">
                 {config.tipo === "pagar" ? "Pagto. de" : "Receb. de"}
               </label>
-              <Input
-                type="date"
-                aria-label={config.tipo === "pagar" ? "Pagamento de" : "Recebimento de"}
+              <CampoDataFiltro
+                rotulo={config.tipo === "pagar" ? "Pagamento de" : "Recebimento de"}
                 value={pagamentoDe}
-                onChange={(e) => setPagamentoDe(e.target.value)}
-                className="w-[150px]"
+                onChange={setPagamentoDe}
               />
               <label className="text-xs text-muted-foreground">até</label>
-              <Input
-                type="date"
-                aria-label={config.tipo === "pagar" ? "Pagamento até" : "Recebimento até"}
+              <CampoDataFiltro
+                rotulo={config.tipo === "pagar" ? "Pagamento até" : "Recebimento até"}
                 value={pagamentoAte}
-                onChange={(e) => setPagamentoAte(e.target.value)}
-                className="w-[150px]"
+                onChange={setPagamentoAte}
               />
               {(dataDe ||
                 dataAte ||
