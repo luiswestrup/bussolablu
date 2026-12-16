@@ -16,6 +16,7 @@ import {
   type Pendencia,
   type ResultadoSync,
 } from "./planilha-recebimentos.server";
+import { camposTaxaDaConta } from "./taxa-conta";
 
 type Registro = {
   id: string;
@@ -182,6 +183,8 @@ export async function sincronizarPlanilha(
 
       try {
         const clienteId = await acharOuCriarCliente(supabase, empresaId, clientes, cliente);
+        // A planilha traz o valor bruto; contas com taxa da operadora entram pelo líquido.
+        const taxa = camposTaxaDaConta(contaBanco!.banco, valor!);
         const valores = {
           empresa_id: empresaId,
           descricao: `Reserva — ${cliente}`,
@@ -194,6 +197,7 @@ export async function sincronizarPlanilha(
           status: "recebido",
           numero_documento: /^(false|true|-|não|nao)$/i.test(campo("nfse")) ? null : campo("nfse") || null,
           observacao: montarObservacao(campo("observacoes"), campo("dataPasseio")),
+          ...taxa,
         };
 
         if (existente?.conta_receber_id) {
@@ -222,6 +226,14 @@ export async function sincronizarPlanilha(
           let contaReceberId: string;
           if (livre) {
             contaReceberId = livre.id;
+            if (taxa.valor_taxa_maquininha !== undefined) {
+              const { error } = await supabase
+                .from("conta_receber")
+                .update(taxa)
+                .eq("id", livre.id)
+                .is("valor_taxa_maquininha", null);
+              if (error) throw new Error(error.message);
+            }
           } else {
             const { data: criada, error } = await supabase
               .from("conta_receber")
@@ -302,6 +314,12 @@ export async function resolverPendencia(
     .eq("empresa_id", empresaId);
   const clientes = (clientesData ?? []) as Cliente[];
   const clienteId = await acharOuCriarCliente(supabase, empresaId, clientes, entrada.clienteNome);
+  const { data: contaData } = await supabase
+    .from("conta_bancaria")
+    .select("banco")
+    .eq("id", entrada.contaBancariaId)
+    .maybeSingle();
+  const taxa = camposTaxaDaConta((contaData as { banco: string } | null)?.banco, entrada.valor);
 
   const { data: criada, error } = await supabase
     .from("conta_receber")
@@ -317,6 +335,7 @@ export async function resolverPendencia(
       status: "recebido",
       numero_documento: entrada.nfse || null,
       observacao: entrada.observacao || null,
+      ...taxa,
     })
     .select("id")
     .single();
