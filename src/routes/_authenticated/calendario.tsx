@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { SecaoVazia } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,12 @@ import { cn } from "@/lib/utils";
 import { useEmpresa } from "@/lib/empresa";
 import { brl, dataBR, hoje } from "@/lib/format";
 import { situacao, usePagar, useReceber } from "@/lib/dados";
+import {
+  baixarPdfCalendario,
+  gerarPdfCalendario,
+  nomeArquivoCalendarioPdf,
+  type DiaCalendarioPdf,
+} from "@/lib/calendario-pdf";
 import { StatusBadge } from "@/components/ui-kit";
 
 export const Route = createFileRoute("/_authenticated/calendario")({
@@ -65,7 +72,7 @@ const iso = (a: number, m: number, d: number) =>
   `${a}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 function CalendarioPage() {
-  const { escopo, consolidado, nomeEmpresa } = useEmpresa();
+  const { escopo, consolidado, empresa, empresas, nomeEmpresa } = useEmpresa();
   const { data: pagar = [] } = usePagar(escopo);
   const { data: receber = [] } = useReceber(escopo);
   const agora = new Date();
@@ -73,6 +80,7 @@ function CalendarioPage() {
   const [mes, setMes] = useState(agora.getMonth());
   const [visao, setVisao] = useState<"pagar" | "geral">("pagar");
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
+  const [exportandoPdf, setExportandoPdf] = useState(false);
   const hojeISO = hoje();
 
   const titulos = useMemo<Titulo[]>(
@@ -140,6 +148,54 @@ function CalendarioPage() {
     (t) => visao === "geral" || t.tipo === "pagar",
   );
 
+  const exportarPdf = async () => {
+    setExportandoPdf(true);
+    try {
+      const empresaLabel = consolidado
+        ? `Todas as empresas — Consolidado (${empresas.map((e) => e.nome).join(" + ")})`
+        : (empresa?.nome ?? "Empresa");
+      const celulasPdf: (DiaCalendarioPdf | null)[] = celulas.map((dia) => {
+        if (dia === null) return null;
+        const data = iso(ano, mes, dia);
+        const itens = (porDia.get(data) ?? []).filter(
+          (t) => visao === "geral" || t.tipo === "pagar",
+        );
+        const pg = itens.filter((t) => t.tipo === "pagar");
+        const lancado = pg.reduce((s, t) => s + t.valor, 0);
+        const pago = pg.reduce((s, t) => s + t.pago, 0);
+        const pendente = pg.filter((t) => t.status !== "pago").reduce((s, t) => s + t.valor, 0);
+        const quitado = pg.length > 0 && pg.every((t) => t.status === "pago");
+        const aReceber = itens.filter((t) => t.tipo === "receber").reduce((s, t) => s + t.valor, 0);
+        return { dia, data, lancado, pago, pendente, quitado, aPagar: lancado, aReceber };
+      });
+      const bytes = await gerarPdfCalendario({
+        ano,
+        mes,
+        mesNome: MESES[mes] ?? "",
+        visao,
+        empresaLabel,
+        hojeISO,
+        emitidoEm: new Date(),
+        lancadoMes,
+        pagoMes,
+        pendenteMes,
+        aPagarMes: totalMes("pagar"),
+        aReceberMes: totalMes("receber"),
+        celulas: celulasPdf,
+      });
+      const nomeArquivo = nomeArquivoCalendarioPdf(
+        ano,
+        mes,
+        consolidado ? "todas-as-empresas" : (empresa?.nome ?? "empresa"),
+      );
+      await baixarPdfCalendario(bytes, nomeArquivo);
+    } catch {
+      toast.error("Não foi possível gerar o PDF do calendário.");
+    } finally {
+      setExportandoPdf(false);
+    }
+  };
+
   return (
     <AppShell titulo="Calendário financeiro">
       <Card>
@@ -169,6 +225,15 @@ function CalendarioPage() {
               </button>
             ))}
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportarPdf}
+            disabled={exportandoPdf}
+          >
+            <FileDown className="mr-1.5 h-4 w-4" />
+            {exportandoPdf ? "Gerando PDF..." : "Exportar PDF"}
+          </Button>
           {visao === "pagar" ? (
           <div className="flex flex-wrap items-center gap-4 text-sm">
             <span>Lançado: <strong className="tabular-nums">{brl(lancadoMes)}</strong></span>
