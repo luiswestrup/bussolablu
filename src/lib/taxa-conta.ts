@@ -36,3 +36,18 @@ export function camposTaxaDaConta(
     valor_taxa_maquininha: valorTaxa(bruto, percentual),
   };
 }
+
+/** Recalcula a taxa na edição, sem retirar taxas próprias de outras operadoras. */
+export function taxaNaEdicao(
+  banco: string | null | undefined,
+  bancoAnterior: string | null | undefined,
+  bruto: number,
+  percentualAnterior: number,
+): { percentual_taxa_maquininha: number | null; valor_taxa_maquininha: number | null } {
+  const percentual = percentualTaxaDaConta(banco) ||
+    (percentualTaxaDaConta(bancoAnterior) > 0 ? 0 : percentualAnterior);
+  return {
+    percentual_taxa_maquininha: percentual > 0 ? percentual : null,
+    valor_taxa_maquininha: percentual > 0 ? valorTaxa(bruto, percentual) : null,
+  };
+}

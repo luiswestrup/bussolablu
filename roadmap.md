@@ -1,4 +1,4 @@
 # Trabalho atual
-- [x] Ajustar e conferir a digitação dos filtros de vencimento e liquidação em Contas a Pagar e Receber.
-- [x] Cadastro de contas recorrentes (tela, menu, frequências) e geração automática em Contas a Pagar até o fim do próximo mês.
-- [x] Conferir a tela e a geração no navegador.
+- [x] Corrigir a taxa do recebimento da Jerusa para R$ 50,59.
+- [x] Recalcular taxa e mostrar líquido na edição, com histórico e testes.
+- [x] Conferir a edição no navegador (digitação e troca de conta, sem salvar alterações de teste).

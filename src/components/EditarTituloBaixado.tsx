@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { brl, dataBR, hoje } from "@/lib/format";
+import { taxaNaEdicao } from "@/lib/taxa-conta";
 import { tabela, useCategorias, useContasBancarias, useNaturezas, type Categoria } from "@/lib/dados";
 
 export type TituloBaixadoConfig = {
@@ -44,6 +45,8 @@ const ROTULOS: Record<string, string> = {
   conta_bancaria_id: "Conta bancária",
   categoria_id: "Categoria",
   observacao: "Observação",
+  percentual_taxa_maquininha: "Percentual da taxa",
+  valor_taxa_maquininha: "Valor da taxa",
 };
 
 type LinhaHistorico = {
@@ -89,6 +92,11 @@ export function EditarTituloBaixado({
   const [chaveForm, setChaveForm] = useState(registroId);
   const [natureza, setNatureza] = useState("");
   const [verHistorico, setVerHistorico] = useState(false);
+  const banco = contasBancarias.find((c) => c.id === form.conta_bancaria_id);
+  const bancoAnterior = contasBancarias.find((c) => c.id === original.conta_bancaria_id);
+  const taxa = taxaNaEdicao(banco?.banco, bancoAnterior?.banco, Number(form.valor || 0),
+    Number(conta?.["percentual_taxa_maquininha"] ?? 0));
+  const carregandoConta = !!form.conta_bancaria_id && !banco;
 
   // Reinicia o formulário quando outro título é aberto.
   if (registroId && chaveForm !== registroId) {
@@ -137,6 +145,9 @@ export function EditarTituloBaixado({
       }
       if (!form.data) throw new Error("Informe a data.");
       if (form.data > hoje()) throw new Error("A data não pode ser futura.");
+      if (config.tipo === "receber" && carregandoConta) {
+        throw new Error("Aguarde o carregamento da conta bancária.");
+      }
 
       const novos: Record<string, string | number | null> = {
         [config.campoValor]: valor,
@@ -154,6 +165,11 @@ export function EditarTituloBaixado({
         categoria_id: original.categoria_id || null,
         observacao: original.observacao || null,
       };
+      if (config.tipo === "receber") {
+        Object.assign(novos, taxa);
+        antigos["percentual_taxa_maquininha"] = Number(conta?.["percentual_taxa_maquininha"] ?? 0) || null;
+        antigos["valor_taxa_maquininha"] = Number(conta?.["valor_taxa_maquininha"] ?? 0) || null;
+      }
 
       const alterados = Object.keys(novos).filter(
         (k) => String(novos[k] ?? "") !== String(antigos[k] ?? ""),
@@ -210,8 +226,9 @@ export function EditarTituloBaixado({
             </p>
 
             <div className="grid gap-2">
-              <Label>{config.tipo === "pagar" ? "Valor pago" : "Valor recebido"}</Label>
+              <Label htmlFor="editar-valor-efetivo">{config.tipo === "pagar" ? "Valor pago" : "Valor recebido"}</Label>
               <Input
+                id="editar-valor-efetivo"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -251,14 +268,14 @@ export function EditarTituloBaixado({
             </div>
 
             <div className="grid gap-2">
-              <Label>Conta bancária</Label>
+              <Label htmlFor="editar-conta-bancaria">Conta bancária</Label>
               <Select
                 value={form.conta_bancaria_id || "nenhuma"}
                 onValueChange={(v) =>
                   setForm({ ...form, conta_bancaria_id: v === "nenhuma" ? "" : v })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="editar-conta-bancaria">
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
@@ -272,6 +289,16 @@ export function EditarTituloBaixado({
                 </SelectContent>
               </Select>
             </div>
+
+            {config.tipo === "receber" && (
+              <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm" aria-live="polite">
+                {carregandoConta ? <p>Carregando taxa da conta…</p> : <>
+                  <p>Taxa ({(taxa.percentual_taxa_maquininha ?? 0).toLocaleString("pt-BR")}%): {brl(taxa.valor_taxa_maquininha ?? 0)}</p>
+                  <p className="font-medium">Líquido: {brl(Number(form.valor || 0) - (taxa.valor_taxa_maquininha ?? 0))}</p>
+                  <p className="text-muted-foreground">A taxa é recalculada sobre o valor recebido antes de salvar.</p>
+                </>}
+              </div>
+            )}
 
             <div className="grid gap-2">
               <Label>Natureza</Label>
@@ -364,7 +391,7 @@ export function EditarTituloBaixado({
           <Button variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={confirmarESalvar} disabled={salvar.isPending}>
+          <Button onClick={confirmarESalvar} disabled={salvar.isPending || (config.tipo === "receber" && carregandoConta)}>
             Salvar alterações
           </Button>
         </DialogFooter>

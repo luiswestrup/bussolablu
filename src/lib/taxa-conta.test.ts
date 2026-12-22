@@ -1,8 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { camposTaxaDaConta, percentualTaxaDaConta } from "./taxa-conta";
+import { camposTaxaDaConta, percentualTaxaDaConta, taxaNaEdicao } from "./taxa-conta";
 import { liquidoRecebimento } from "./dados";
 
 describe("taxa dos recebimentos da planilha", () => {
+  it("recalcula o recebimento da Jerusa para R$ 1.641,41 líquidos", () => {
+    const taxa = taxaNaEdicao("Cappta/Confrapix", "Cappta/Confrapix", 1692, 2.99);
+    expect(taxa.valor_taxa_maquininha).toBe(50.59);
+    expect(liquidoRecebimento({ valor: 1652, valor_recebido: 1692, ...taxa })).toBeCloseTo(1641.41, 2);
+  });
+
+  it("aplica 2,99% ao mover o recebimento para a Confrapix", () => {
+    expect(taxaNaEdicao("Cappta/Confrapix", "Itaú", 1692, 0).valor_taxa_maquininha).toBe(50.59);
+  });
+
+  it("retira a taxa ao sair da Confrapix, inclusive para DNA", () => {
+    expect(taxaNaEdicao("Cappta/DNA", "Cappta/Confrapix", 1692, 2.99)).toEqual({
+      percentual_taxa_maquininha: null, valor_taxa_maquininha: null,
+    });
+  });
+
+  it("preserva o percentual próprio de outra operadora na edição", () => {
+    expect(taxaNaEdicao("Outra operadora", "Outra operadora", 200, 3).valor_taxa_maquininha).toBe(6);
+  });
+
   it("Cappta/Confrapix desconta 2,99% de cada lançamento", () => {
     expect(camposTaxaDaConta("Cappta/Confrapix", 100)).toEqual({
       percentual_taxa_maquininha: 2.99,
